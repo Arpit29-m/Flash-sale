@@ -17,7 +17,11 @@ public class OrderService {
     public Order placeoOrder(Long productId,Integer quantity){
         ProductResponse product=restClient.get().uri("/api/inventory/{id}", productId).retrieve().body(ProductResponse.class);
         if(product==null) throw new RuntimeException("No Product left");
-        if(product.getStock()<quantity) throw new RuntimeException("Insufficient stock isn't left");
+        if(product.getStock()<quantity) throw new RuntimeException("sufficient stock isn't left");
+        restClient.put()
+                .uri("/api/inventory/{id}/reduce?quantity={q}", productId, quantity)
+                .retrieve()
+                .toBodilessEntity();
         double totalPrice=product.getPrice()*quantity;
         Order newOrder=new Order(productId,quantity,totalPrice);
         return orderRepository.save(newOrder);
