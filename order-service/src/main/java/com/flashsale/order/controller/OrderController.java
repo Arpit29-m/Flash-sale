@@ -16,6 +16,6 @@ public class OrderController {
     }
     @GetMapping("/place")
     public Order createOrder(@RequestParam Long productId,@RequestParam Integer quantity){
-        return orderService.placeoOrder(productId,quantity);
+        return orderService.placeOrder(productId,quantity);
     }
 }
