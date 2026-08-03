@@ -18,11 +18,16 @@ public class ProductController {
         return productService.getProductById(productId);
     }
     @PostMapping("/check")
-    public String checkStock() {
-        return "Awaiting Phase 2 Redis RAM Stock Verification";
+    public String checkStock(@RequestParam Long productId) {
+        Integer stock=productService.checkStock(productId);
+        return "Current stock is in redis"+productId+"is"+stock;
     }
     @PostMapping("/reserve")
-    public String reserveStock() {
-        return "Awaiting Phase 2 Redisson Distributed Lock Allocation";
+    public String reserveStock(@RequestParam Long productId,@RequestParam Integer quantity) {
+        boolean success= productService.reserveStock(productId,quantity);
+        if(success){
+            return "Done:"+quantity;
+        }
+        return "failed to Reserve Stock";
     }
 }
