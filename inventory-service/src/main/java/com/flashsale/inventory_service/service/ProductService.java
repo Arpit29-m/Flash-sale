@@ -57,4 +57,14 @@ public class ProductService {
            }
        }
    }
+    public Product createProduct(Product product) {
+        Product savedProduct = productRepository.save(product);
+        RAtomicLong stockCounter = redissonClient.getAtomicLong("stock:product:" + savedProduct.getId());
+        stockCounter.set(savedProduct.getStock());
+
+        return savedProduct;
+    }
+    public java.util.List<Product> getAllProducts() {
+        return productRepository.findAll();
+    }
 }

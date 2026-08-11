@@ -1,53 +1,49 @@
 package com.flashsale.order.model;
+
 import jakarta.persistence.*;
+import java.time.LocalDateTime;
 
 @Entity
-@Table(name="orders")
+@Table(name = "orders")
 public class Order {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false, unique = true)
+    private String orderId;
+
+    @Column(nullable = false)
     private Long productId;
+
+    @Column(nullable = false)
     private Integer quantity;
-    private Double totalPrice;
-    public Order(){
-    }
-    public Order(Long productId,Integer quantity,Double totalPrice){
-        this.productId=productId;
-        this.quantity=quantity;
-        this.totalPrice=totalPrice;
-    }
 
-    public Long getId() {
-        return id;
-    }
+    @Column(nullable = false)
+    private double totalPrice;
 
-    public void setId(Long id) {
-        this.id = id;
-    }
+    @Column(nullable = false)
+    private LocalDateTime createdAt;
 
-    public Long getProductId() {
-        return productId;
-    }
-
-    public void setProductId(Long productId) {
+    public Order() {}
+    public Order(String orderId, Long productId, Integer quantity, double totalPrice, LocalDateTime createdAt) {
+        this.orderId = orderId;
         this.productId = productId;
-    }
-
-    public Integer getQuantity() {
-        return quantity;
-    }
-
-    public void setQuantity(Integer quantity) {
         this.quantity = quantity;
-    }
-
-    public Double getTotalPrice() {
-        return totalPrice;
-    }
-
-    public void setTotalPrice(Double totalPrice) {
         this.totalPrice = totalPrice;
+        this.createdAt = createdAt;
     }
+    public Long getId() { return id; }
+    public String getOrderId() { return orderId; }
+    public Long getProductId() { return productId; }
+    public Integer getQuantity() { return quantity; }
+    public double getTotalPrice() { return totalPrice; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+
+    public void setOrderId(String orderId) { this.orderId = orderId; }
+    public void setProductId(Long productId) { this.productId = productId; }
+    public void setQuantity(Integer quantity) { this.quantity = quantity; }
+    public void setTotalPrice(double totalPrice) { this.totalPrice = totalPrice; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 }

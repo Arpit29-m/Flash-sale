@@ -1,17 +1,59 @@
 package com.flashsale.order.service;
 
-import com.flashsale.order.model.Order;
-import com.flashsale.order.repository.OrderRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.flashsale.order.dto.OrderPlacedEvent;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+
+import java.util.UUID;
 
 @Service
 public class OrderService {
 
-    private final OrderRepository orderRepository;
-    public OrderService(OrderRepository orderRepository) {
-        this.orderRepository = orderRepository;
+    private final KafkaTemplate<String, String> kafkaTemplate;
+
+    // Register JavaTimeModule so Jackson can serialize LocalDateTime fields
+    private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
+    private final RestClient restClient;
+
+    public OrderService(KafkaTemplate<String, String> kafkaTemplate) {
+        this.kafkaTemplate = kafkaTemplate;
+        this.restClient = RestClient.builder().baseUrl("http://localhost:8080").build();
     }
-    public Order placeOrder(Long productId, Integer quantity) {
-        throw new UnsupportedOperationException("Synchronous RestClient removed. Awaiting Phase 3 Asynchronous Kafka Ingestion.");
+
+    public String placeOrder(Long productId, Integer quantity) {
+
+        // 1. FAST PATH: Reserve stock in Redis RAM via inventory-service (< 1ms)
+        String reservationResponse = restClient.post()
+                .uri("/api/inventory/reserve?productId={id}&quantity={q}", productId, quantity)
+                .retrieve()
+                .body(String.class);
+
+        if (reservationResponse == null || !reservationResponse.contains("successfully reserved")) {
+            throw new RuntimeException("Stock reservation failed in Redis for product ID: " + productId);
+        }
+
+        // 2. CONSTRUCT EVENT PAYLOAD
+        String orderId = UUID.randomUUID().toString();
+        double estimatedUnitPrice = 999.00;
+        double totalPrice = estimatedUnitPrice * quantity;
+
+        OrderPlacedEvent event = new OrderPlacedEvent(orderId, productId, quantity, totalPrice);
+
+        try {
+            // Convert event DTO to JSON String
+            String eventJson = objectMapper.writeValueAsString(event);
+
+            // 3. ASYNCHRONOUS EVENT PUBLISHING TO KAFKA
+            kafkaTemplate.send("flashsale-orders", orderId, eventJson);
+
+            // 4. INSTANT USER CONFIRMATION (< 10ms response time)
+            return "Order placed successfully! Tracking Order ID: " + orderId + ". Event published to Kafka bus.";
+
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to publish order event to Kafka topic", e);
+        }
     }
 }

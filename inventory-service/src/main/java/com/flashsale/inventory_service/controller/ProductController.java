@@ -13,21 +13,41 @@ public class ProductController {
     public ProductController(ProductService productService) {
         this.productService = productService;
     }
+
     @GetMapping("/{productId}")
     public Product getProduct(@PathVariable Long productId) {
         return productService.getProductById(productId);
     }
+
     @PostMapping("/check")
     public String checkStock(@RequestParam Long productId) {
-        Integer stock=productService.checkStock(productId);
-        return "Current stock is in redis"+productId+"is"+stock;
+        Integer stock = productService.checkStock(productId);
+        return "Current stock in Redis RAM for product " + productId + " is: " + stock;
     }
+    @GetMapping("/products")
+    public java.util.List<Product> getAllProducts() {
+        return productService.getAllProducts();
+    }
+
     @PostMapping("/reserve")
-    public String reserveStock(@RequestParam Long productId,@RequestParam Integer quantity) {
-        boolean success= productService.reserveStock(productId,quantity);
-        if(success){
-            return "Done:"+quantity;
+    public String reserveStock(@RequestParam Long productId, @RequestParam Integer quantity) {
+        boolean success = productService.reserveStock(productId, quantity);
+        if (success) {
+            return "Stock successfully reserved in RAM! Quantity decremented by " + quantity;
         }
-        return "failed to Reserve Stock";
+        return "Failed to reserve stock.";
+    }
+
+    // Foolproof creation endpoint using Query Parameters (No JSON body required)
+    @PostMapping("/create")
+    public Product createProduct(
+            @RequestParam String name,
+            @RequestParam Double price,
+            @RequestParam Integer stock) {
+        Product product = new Product();
+        product.setName(name);
+        product.setPrice(price);
+        product.setStock(stock);
+        return productService.createProduct(product);
     }
 }
