@@ -1,33 +1,45 @@
 version: '3.8'
 
 services:
+  # 1. PostgreSQL Database (Source of Truth)
   postgres:
-    image: postgres:15-alpine
+    image: postgres:15
     container_name: flashsale-postgres
-    ports:
-      - "5432:5432"
     environment:
       POSTGRES_USER: root
       POSTGRES_PASSWORD: password
       POSTGRES_DB: flash_sale_db
+    ports:
+      - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    networks:
+      - flashsale-network
 
+  # 2. Redis (In-Memory Stock Cache & Redisson Distributed Locks)
   redis:
     image: redis:7-alpine
     container_name: flashsale-redis
     ports:
       - "6379:6379"
-    command: redis-server --appendonly yes
+    networks:
+      - flashsale-network
+
+  # 3. Zookeeper (Kafka Coordination)
   zookeeper:
-    image: confluentinc/cp-zookeeper:7.4.0
+    image: confluentinc/cp-zookeeper:7.5.0
     container_name: flashsale-zookeeper
     environment:
       ZOOKEEPER_CLIENT_PORT: 2181
       ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+    networks:
+      - flashsale-network
 
+  # 4. Apache Kafka (Asynchronous Order Event Bus)
   kafka:
-    image: confluentinc/cp-kafka:7.4.0
+    image: confluentinc/cp-kafka:7.5.0
     container_name: flashsale-kafka
     depends_on:
       - zookeeper
@@ -38,9 +50,38 @@ services:
       KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
       KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,PLAINTEXT_INTERNAL://kafka:29092
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_INTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT_INTERNAL
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
-      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+    networks:
+      - flashsale-network
+
+  # 5. Prometheus (Telemetry Scraper)
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: flashsale-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus:/etc/prometheus
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - flashsale-network
+  # 6. Grafana (Live Metrics Visualization)
+  grafana:
+    image: grafana/grafana:latest
+    container_name: flashsale-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    networks:
+      - flashsale-network
 
 volumes:
   postgres_data:
+
+networks:
+  flashsale-network:
+    driver: bridge
