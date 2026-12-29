@@ -3,9 +3,11 @@ package com.flashsale.order.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.flashsale.order.dto.OrderPlacedEvent;
+import org.springframework.http.HttpStatus;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.UUID;
 
@@ -24,7 +26,9 @@ public class OrderService {
     }
 
     public String placeOrder(Long productId, Integer quantity) {
-
+        if (quantity == null || quantity <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Quantity must be positive");
+        }
         // 1. FAST PATH: Reserve stock in Redis RAM via inventory-service (< 1ms)
         String reservationResponse = restClient.post()
                 .uri("/api/inventory/reserve?productId={id}&quantity={q}", productId, quantity)

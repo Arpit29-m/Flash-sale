@@ -7,7 +7,9 @@ import org.redisson.api.RAtomicLong;
 import org.redisson.api.RBucket;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.concurrent.TimeUnit;
 
@@ -32,9 +34,11 @@ public class ProductService {
        }
        return (int) stockCounter.get();
    }
-   //Protection If sale fails
    public boolean reserveStock(Long productId,Integer quantity){
-        String lockKey="product:Stock"+productId;
+       if(quantity==null || quantity<=0){
+           throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Quantity must be positive");
+       }
+       String lockKey="product:Stock"+productId;
        RLock lock=redissonClient.getLock(lockKey);
        try{
            boolean isAcquired=lock.tryLock(5,10, TimeUnit.SECONDS);
