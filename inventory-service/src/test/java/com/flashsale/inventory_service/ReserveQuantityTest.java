@@ -6,7 +6,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class ReserveQuantityTest extends AbstractInventoryIT {
@@ -16,7 +15,7 @@ class ReserveQuantityTest extends AbstractInventoryIT {
     void nonPositiveQuantityIsRejected(int quantity) throws Exception {
         Product product = newProduct(10);
 
-        mockMvc.perform(post("/api/inventory/reserve")
+        mockMvc.perform(adminPost("/api/inventory/reserve")
                         .param("productId", product.getId().toString())
                         .param("quantity", String.valueOf(quantity)))
                 .andExpect(status().isBadRequest());
@@ -28,7 +27,7 @@ class ReserveQuantityTest extends AbstractInventoryIT {
     void positiveQuantityReducesStock() throws Exception {
         Product product = newProduct(10);
 
-        mockMvc.perform(post("/api/inventory/reserve")
+        mockMvc.perform(adminPost("/api/inventory/reserve")
                         .param("productId", product.getId().toString())
                         .param("quantity", "1"))
                 .andExpect(status().isOk());

@@ -9,6 +9,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -41,5 +43,16 @@ public abstract class AbstractInventoryIT {
             productRepository.deleteById(id);
         }
         createdIds.clear();
+    }
+    protected static final String ADMIN_KEY = "test-admin-key-0123456789";
+
+    protected MockHttpServletRequestBuilder adminPost(String url) {
+        return MockMvcRequestBuilders.post(url).header("X-Admin-Key", ADMIN_KEY);
+    }
+
+    protected void trackByName(String name) {
+        productRepository.findAll().stream()
+                .filter(p -> name.equals(p.getName()))
+                .forEach(p -> createdIds.add(p.getId()));
     }
 }

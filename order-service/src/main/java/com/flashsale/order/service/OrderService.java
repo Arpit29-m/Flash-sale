@@ -3,6 +3,7 @@ package com.flashsale.order.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.flashsale.order.dto.OrderPlacedEvent;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
@@ -20,9 +21,14 @@ public class OrderService {
     private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
     private final RestClient restClient;
 
-    public OrderService(KafkaTemplate<String, String> kafkaTemplate) {
+    public OrderService(KafkaTemplate<String, String> kafkaTemplate,
+                        @Value("${inventory.base-url}") String inventoryUrl,
+                        @Value("${inventory.admin-key}") String adminKey) {
         this.kafkaTemplate = kafkaTemplate;
-        this.restClient = RestClient.builder().baseUrl("http://localhost:8080").build();
+        this.restClient = RestClient.builder()
+                .baseUrl(inventoryUrl)
+                .defaultHeader("X-Admin-Key", adminKey)
+                .build();
     }
 
     public String placeOrder(Long productId, Integer quantity) {
