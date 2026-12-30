@@ -37,7 +37,7 @@ public class OrderConsumer {
                     event.getProductId(),
                     event.getQuantity(),
                     event.getTotalPrice(),
-                    LocalDateTime.now()
+                    event.getTimestamp()
             );
             orderRepository.save(order);
             log.info("[PostgreSQL] Order persisted successfully! DB ID: {}, Order UUID: {}",

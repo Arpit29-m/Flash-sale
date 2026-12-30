@@ -1,6 +1,7 @@
 package com.flashsale.analytics.consumer;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.flashsale.analytics.dto.OrderEvent;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.flashsale.analytics.dto.SupplierAlert;
 import com.flashsale.analytics.service.SupplierAlertService;
@@ -17,7 +18,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class AnalyticsConsumer {
     private static final Logger log= LoggerFactory.getLogger(AnalyticsConsumer.class);
     private final SupplierAlertService supplierAlertService;
-    private final ObjectMapper objectMapper=new ObjectMapper().registerModule(new JavaTimeModule());
+    private final ObjectMapper objectMapper=new ObjectMapper();
 
     private final Map<Long, AtomicInteger> productSalesCounter = new ConcurrentHashMap<>();
     private final Map<Long, Integer> estimatedStockTracker = new ConcurrentHashMap<>();
@@ -28,13 +29,17 @@ public class AnalyticsConsumer {
     @KafkaListener(topics = "flashsale-orders", groupId = "analytics-group")
     public void consumerOrderAnalytics(String eventJson){
         try {
-            Map<?, ?> event = objectMapper.readValue(eventJson, Map.class);
-            Long productId = Long.valueOf(event.get("productId").toString());
-            Integer quantity = Integer.valueOf(event.get("quantity").toString());
-            productSalesCounter.computeIfAbsent(productId, k -> new AtomicInteger(0)).addAndGet(quantity);
-            int totalSold = productSalesCounter.get(productId).get();
-            int currentStock = Math.max(0, estimatedStockTracker.getOrDefault(productId, 100) - quantity);
-            estimatedStockTracker.put(productId, currentStock);
+            OrderEvent event = objectMapper.readValue(eventJson, OrderEvent.class);
+            Long productId = event.productId();
+            Integer quantity = event.quantity();
+            if (productId == null || quantity == null || quantity <= 0) {
+                log.warn("Ignoring invalid order event: {}", eventJson);
+                return;
+            }
+            int totalSold = productSalesCounter
+                    .computeIfAbsent(productId, k -> new AtomicInteger()).addAndGet(quantity);
+            int currentStock = estimatedStockTracker.compute(productId,
+                    (id, stock) -> Math.max(0, (stock == null ? 100 : stock) - quantity));
             log.info("[Analytics Engine] Product ID: {} | Total Sold: {} | Estimated Remaining RAM Stock: {}",
                     productId, totalSold, currentStock);
             if (currentStock < 50) {
