@@ -3,13 +3,16 @@ package com.flashsale.order.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.flashsale.order.dto.OrderPlacedEvent;
+import com.flashsale.order.dto.ProductSnapshot;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 @Service
@@ -35,6 +38,15 @@ public class OrderService {
         if (quantity == null || quantity <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Quantity must be positive");
         }
+        ProductSnapshot product;
+        try {
+            product = restClient.get()
+                    .uri("/api/inventory/{id}", productId)
+                    .retrieve()
+                    .body(ProductSnapshot.class);
+        } catch (HttpClientErrorException.NotFound e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No product found");
+        }
         // 1. FAST PATH: Reserve stock in Redis RAM via inventory-service (< 1ms)
         String reservationResponse = restClient.post()
                 .uri("/api/inventory/reserve?productId={id}&quantity={q}", productId, quantity)
@@ -47,8 +59,8 @@ public class OrderService {
 
         // 2. CONSTRUCT EVENT PAYLOAD
         String orderId = UUID.randomUUID().toString();
-        double estimatedUnitPrice = 999.00;
-        double totalPrice = estimatedUnitPrice * quantity;
+        BigDecimal estimatedUnitPrice = BigDecimal.valueOf(999.00);
+        BigDecimal totalPrice = product.price().multiply(BigDecimal.valueOf(quantity));
 
         OrderPlacedEvent event = new OrderPlacedEvent(orderId, productId, quantity, totalPrice);
 

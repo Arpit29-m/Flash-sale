@@ -1,6 +1,8 @@
 package com.flashsale.order.model;
 
 import jakarta.persistence.*;
+
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -20,14 +22,14 @@ public class Order {
     @Column(nullable = false)
     private Integer quantity;
 
-    @Column(nullable = false)
-    private double totalPrice;
+    @Column(nullable = false, precision = 14, scale = 2)
+    private BigDecimal totalPrice;
 
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
     public Order() {}
-    public Order(String orderId, Long productId, Integer quantity, double totalPrice, LocalDateTime createdAt) {
+    public Order(String orderId, Long productId, Integer quantity, BigDecimal totalPrice, LocalDateTime createdAt) {
         this.orderId = orderId;
         this.productId = productId;
         this.quantity = quantity;
@@ -38,12 +40,12 @@ public class Order {
     public String getOrderId() { return orderId; }
     public Long getProductId() { return productId; }
     public Integer getQuantity() { return quantity; }
-    public double getTotalPrice() { return totalPrice; }
+    public BigDecimal getTotalPrice() { return totalPrice; }
     public LocalDateTime getCreatedAt() { return createdAt; }
 
     public void setOrderId(String orderId) { this.orderId = orderId; }
     public void setProductId(Long productId) { this.productId = productId; }
     public void setQuantity(Integer quantity) { this.quantity = quantity; }
-    public void setTotalPrice(double totalPrice) { this.totalPrice = totalPrice; }
+    public void setTotalPrice(BigDecimal totalPrice) { this.totalPrice = totalPrice; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 }

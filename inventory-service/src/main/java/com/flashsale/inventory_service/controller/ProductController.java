@@ -42,7 +42,7 @@ public class ProductController {
     @PostMapping("/create")
     public Product createProduct(
             @RequestParam String name,
-            @RequestParam Double price,
+            @RequestParam java.math.BigDecimal price,
             @RequestParam Integer stock) {
         Product product = new Product();
         product.setName(name);

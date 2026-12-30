@@ -12,6 +12,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -27,7 +28,8 @@ public abstract class AbstractInventoryIT {
     private final List<Long> createdIds = new ArrayList<>();
 
     protected Product newProduct(int stock) {
-        Product saved = productService.createProduct(new Product("test-product", 100.00, stock));
+        Product saved = productService.createProduct(new Product("test-product", new BigDecimal("100.00")
+                , stock));
         createdIds.add(saved.getId());
         return saved;
     }

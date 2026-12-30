@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
@@ -25,7 +26,8 @@ public class ProductService {
     }
 
     public Product getProductById(Long id) {
-        return productRepository.findById(id).orElseThrow(() -> new RuntimeException("No product found"));
+        return productRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No product found"));
     }
     public void initialiseStock(Product product) {
         redissonClient.<String>getBucket(stockKey(product.getId()), StringCodec.INSTANCE)
@@ -65,6 +67,12 @@ public class ProductService {
     }
 
     public Product createProduct(Product product) {
+        BigDecimal price = product.getPrice();
+        if (price == null || price.signum() < 0 || price.stripTrailingZeros().scale() > 2
+                || price.compareTo(new BigDecimal("9999999999.99")) > 0
+                || product.getStock() == null || product.getStock() < 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid price or stock");
+        }
         Product savedProduct = productRepository.save(product);
         initialiseStock(savedProduct);
         return savedProduct;

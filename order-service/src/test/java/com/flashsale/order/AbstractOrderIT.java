@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 @SpringBootTest
@@ -22,6 +23,7 @@ public abstract class AbstractOrderIT {
 
     protected static final AtomicReference<String> RECEIVED_ADMIN_KEY = new AtomicReference<>();
     private static final HttpServer INVENTORY_STUB = startStub();
+    protected static final AtomicInteger RESERVE_CALLS = new AtomicInteger();
 
     @Autowired protected MockMvc mockMvc;
     @MockitoBean protected KafkaTemplate<String, String> kafkaTemplate;
@@ -36,9 +38,19 @@ public abstract class AbstractOrderIT {
         try {
             HttpServer server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
             server.createContext("/api/inventory/reserve", exchange -> {
+                RESERVE_CALLS.incrementAndGet();
                 RECEIVED_ADMIN_KEY.set(exchange.getRequestHeaders().getFirst("X-Admin-Key"));
                 byte[] body = "Stock successfully reserved".getBytes(StandardCharsets.UTF_8);
                 exchange.sendResponseHeaders(200, body.length);
+                exchange.getResponseBody().write(body);
+                exchange.close();
+            });
+            server.createContext("/api/inventory/", exchange -> {
+                boolean found = exchange.getRequestURI().getPath().equals("/api/inventory/1");
+                byte[] body = (found ? "{\"id\":1,\"name\":\"stub\",\"price\":9999.99,\"stock\":10}" : "{}")
+                        .getBytes(StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().set("Content-Type", "application/json");
+                exchange.sendResponseHeaders(found ? 200 : 404, body.length);
                 exchange.getResponseBody().write(body);
                 exchange.close();
             });
