@@ -19,10 +19,6 @@ class PricingTest extends AbstractOrderIT {
 
     @Autowired private JdbcTemplate jdbc;
 
-    @BeforeEach
-    void resetStub() {
-        RESERVE_CALLS.set(0);
-    }
 
     @Test
     void totalUsesTheRealProductPrice() throws Exception {

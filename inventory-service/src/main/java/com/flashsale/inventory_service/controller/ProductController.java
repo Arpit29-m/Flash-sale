@@ -50,4 +50,9 @@ public class ProductController {
         product.setStock(stock);
         return productService.createProduct(product);
     }
+    @PostMapping("/release")
+    public String releaseStock(@RequestParam Long productId, @RequestParam Integer quantity) {
+        productService.releaseStock(productId, quantity);
+        return "Stock released";
+    }
 }

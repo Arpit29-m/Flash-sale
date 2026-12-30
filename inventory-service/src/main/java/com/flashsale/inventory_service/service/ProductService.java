@@ -49,7 +49,7 @@ public class ProductService {
         try {
             // No explicit lease: Redisson's watchdog renews the lock while this thread holds it
             if (!lock.tryLock(5, TimeUnit.SECONDS)) {
-                throw new RuntimeException("Couldn't acquire lock for product " + productId);
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Product is busy, try again");
             }
             if (checkStock(productId) < quantity) {
                 throw new OutOfStockException("Insufficient stock for product " + productId);
@@ -84,5 +84,16 @@ public class ProductService {
 
     private static String stockKey(Long productId) {
         return "stock:product:" + productId;
+    }
+    public void releaseStock(Long productId, Integer quantity) {
+        if (quantity == null || quantity <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Quantity must be positive");
+        }
+        RAtomicLong stockCounter = redissonClient.getAtomicLong(stockKey(productId));
+        if (!stockCounter.isExists()) {
+            initialiseStock(getProductById(productId));
+            return;
+        }
+        stockCounter.addAndGet(quantity);
     }
 }
