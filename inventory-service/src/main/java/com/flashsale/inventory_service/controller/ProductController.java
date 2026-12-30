@@ -19,7 +19,7 @@ public class ProductController {
         return productService.getProductById(productId);
     }
 
-    @PostMapping("/check")
+    @GetMapping("/check")
     public String checkStock(@RequestParam Long productId) {
         Integer stock = productService.checkStock(productId);
         return "Current stock in Redis RAM for product " + productId + " is: " + stock;

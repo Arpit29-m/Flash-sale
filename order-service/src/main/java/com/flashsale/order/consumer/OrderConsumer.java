@@ -9,6 +9,7 @@ import com.flashsale.order.repository.OrderRepository;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
 
@@ -23,7 +24,6 @@ public class OrderConsumer {
     }
 
     @KafkaListener(topics = "flashsale-orders", groupId = "order-persistence-group")
-    @Transactional
     public void consumerOrderEvent(String eventJson) {
         OrderPlacedEvent event = parse(eventJson);
         if (orderRepository.existsByOrderId(event.getOrderId())) {
@@ -37,7 +37,15 @@ public class OrderConsumer {
                 event.getTotalPrice(),
                 event.getTimestamp()
         );
-        orderRepository.save(order);
+        try {
+            orderRepository.save(order);
+        } catch (DataIntegrityViolationException e) {
+            if (!orderRepository.existsByOrderId(event.getOrderId())) {
+                throw e;
+            }
+            log.warn("Duplicate event for order {}, skipping", event.getOrderId());
+            return;
+        }
         log.info("Order persisted: id {}, orderId {}", order.getId(), order.getOrderId());
     }
 
